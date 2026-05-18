@@ -1,7 +1,9 @@
 import React, { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useSettingsStore } from '../store/settings'
-import { Sun, Moon, Globe, Monitor } from 'lucide-react'
+import { Sun, Moon, Monitor, Bell, Clock } from 'lucide-react'
+import { formatBytes } from '../lib/format'
+import type { SchedulerConfig } from '../../electron/types'
 
 export default function Settings(): JSX.Element {
   const { t, i18n } = useTranslation()
@@ -9,22 +11,27 @@ export default function Settings(): JSX.Element {
   const patch = useSettingsStore((s) => s.patch)
   const [version, setVersion] = useState('1.0.0')
   const [fallback, setFallback] = useState(false)
+  const [notifEnabled, setNotifEnabled] = useState(true)
+  const [scheduler, setScheduler] = useState<SchedulerConfig | null>(null)
+  const [runningSchedule, setRunningSchedule] = useState(false)
 
   useEffect(() => {
-    ;(window as any).pulseops &&
-      Promise.all([
-        // @ts-ignore custom invoke
-        (window as any).pulseops?.system?.info?.()
-      ])
-    // version & portable fallback are exposed via separate channels
-    ;(window as any).pulseops?.system?.info?.()
-    // ipcRenderer-equivalent via preload not directly accessible here; use ipc helpers in window
-    // via direct invoke through bridge if present
-    const i = (window as any)
-    if (i?.pulseops) {
-      // use direct ipc by piggyback on info? We expose dedicated channels too.
+    let mounted = true
+    void window.pulseops.system.appVersion().then((v) => {
+      if (mounted && typeof v === 'string') setVersion(v)
+    })
+    void window.pulseops.system.portableFallback().then((r) => {
+      if (mounted && r) setFallback(r.fallback)
+    })
+    void window.pulseops.notifications.isEnabled().then((b) => {
+      if (mounted) setNotifEnabled(b)
+    })
+    void window.pulseops.scheduler.get().then((c) => {
+      if (mounted) setScheduler(c)
+    })
+    return () => {
+      mounted = false
     }
-    fetch('').catch(() => {})
   }, [])
 
   if (!settings) return <div className="text-text-muted">Loading...</div>
@@ -85,6 +92,81 @@ export default function Settings(): JSX.Element {
             {t('actions.toggleWidget')}
           </button>
         </Row>
+        <Row label="Notifikasi peringatan (CPU/RAM/Disk/GPU)">
+          <Toggle
+            checked={notifEnabled}
+            onChange={async (v) => {
+              setNotifEnabled(v)
+              await window.pulseops.notifications.setEnabled(v)
+            }}
+          />
+        </Row>
+      </Section>
+
+      <Section title="Auto Cleanup">
+        {scheduler && (
+          <>
+            <Row label="Aktifkan auto cleanup">
+              <Toggle
+                checked={scheduler.enabled}
+                onChange={async (v) => {
+                  const next = await window.pulseops.scheduler.set({ enabled: v })
+                  setScheduler(next)
+                }}
+              />
+            </Row>
+            <Row label="Interval">
+              <select
+                className="input !w-auto"
+                value={scheduler.intervalHours}
+                disabled={!scheduler.enabled}
+                onChange={async (e) => {
+                  const next = await window.pulseops.scheduler.set({
+                    intervalHours: parseInt(e.target.value, 10)
+                  })
+                  setScheduler(next)
+                }}
+              >
+                <option value={6}>Setiap 6 jam</option>
+                <option value={12}>Setiap 12 jam</option>
+                <option value={24}>Setiap 24 jam</option>
+              </select>
+            </Row>
+            <Row label="Terakhir dijalankan">
+              <span className="text-[12px] text-text-muted tabular">
+                {scheduler.lastRunAt
+                  ? new Date(scheduler.lastRunAt).toLocaleString()
+                  : 'Belum pernah'}
+              </span>
+            </Row>
+            <Row label="Jalankan sekarang">
+              <button
+                className="btn"
+                disabled={runningSchedule}
+                onClick={async () => {
+                  setRunningSchedule(true)
+                  try {
+                    const r = await window.pulseops.scheduler.runNow()
+                    alert(
+                      r.ok
+                        ? `Auto cleanup selesai: ${r.filesCount} file, ${formatBytes(
+                            r.bytesFreed
+                          )} dibebaskan.`
+                        : 'Auto cleanup gagal atau sudah ada yang berjalan.'
+                    )
+                    const c = await window.pulseops.scheduler.get()
+                    setScheduler(c)
+                  } finally {
+                    setRunningSchedule(false)
+                  }
+                }}
+              >
+                <Clock size={14} />
+                Run now
+              </button>
+            </Row>
+          </>
+        )}
       </Section>
 
       <Section title={t('settings.about')}>

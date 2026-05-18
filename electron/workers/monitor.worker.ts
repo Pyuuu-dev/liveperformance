@@ -9,7 +9,6 @@
  * Communicates with main via parentPort messages.
  */
 
-import { parentPort } from 'electron'
 import path from 'path'
 import { collectCpu } from './collectors/cpu'
 import { collectMemory } from './collectors/memory'
@@ -26,9 +25,14 @@ import { collectTopProcesses } from './collectors/processes'
 import { RingBuffer } from './ring-buffer'
 import type { FastTickPayload, SlowTickPayload } from '../types'
 
-// utilityProcess provides parentPort like web worker. In some Electron versions it's
-// available via require('electron').parentPort. We import top-level above.
-const port = parentPort
+// utilityProcess exposes parentPort on `process` (NOT on the 'electron' module).
+// See: https://www.electronjs.org/docs/latest/api/utility-process
+// We type it loosely to keep this file decoupled from Electron internals.
+interface UtilityParentPort {
+  postMessage: (msg: unknown) => void
+  on: (event: 'message', cb: (msg: any) => void) => void
+}
+const port = (process as unknown as { parentPort: UtilityParentPort }).parentPort
 
 interface State {
   fastTimer: NodeJS.Timeout | null

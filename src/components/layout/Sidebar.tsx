@@ -6,7 +6,9 @@ import {
   Sparkles,
   Power,
   Settings as SettingsIcon,
-  Zap
+  Zap,
+  HardDrive,
+  Gamepad2
 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
@@ -20,6 +22,8 @@ const items: NavItem[] = [
   { to: '/dashboard', icon: LayoutDashboard, key: 'nav.dashboard' },
   { to: '/processes', icon: Cpu, key: 'nav.processes' },
   { to: '/cleaner', icon: Sparkles, key: 'nav.cleaner' },
+  { to: '/optimize', icon: Gamepad2, key: 'nav.optimize' },
+  { to: '/disk', icon: HardDrive, key: 'nav.disk' },
   { to: '/startup', icon: Power, key: 'nav.startup' },
   { to: '/settings', icon: SettingsIcon, key: 'nav.settings' }
 ]

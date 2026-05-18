@@ -5,6 +5,7 @@ import { registerProcessIpc } from './process'
 import { registerStartupIpc } from './startup'
 import { registerSettingsIpc } from './settings'
 import { registerWidgetIpc, registerWindowIpc } from './window'
+import { registerOptimizationIpc } from './optimization'
 
 export function registerAllIpc(): void {
   registerMonitorIpc()
@@ -15,4 +16,5 @@ export function registerAllIpc(): void {
   registerSettingsIpc()
   registerWidgetIpc()
   registerWindowIpc()
+  registerOptimizationIpc()
 }

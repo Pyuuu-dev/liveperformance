@@ -8,7 +8,9 @@ const api: IpcApi = {
     minimize: () => ipcRenderer.invoke('window:minimize'),
     maximize: () => ipcRenderer.invoke('window:maximize'),
     closeToTray: () => ipcRenderer.invoke('window:close'),
-    elevate: (action) => ipcRenderer.invoke('system:elevate', action)
+    elevate: (action) => ipcRenderer.invoke('system:elevate', action),
+    appVersion: () => ipcRenderer.invoke('system:appVersion'),
+    portableFallback: () => ipcRenderer.invoke('system:portableFallback')
   },
   monitor: {
     start: (categories) => ipcRenderer.invoke('monitor:start', categories),
@@ -50,6 +52,27 @@ const api: IpcApi = {
     show: () => ipcRenderer.invoke('widget:show'),
     hide: () => ipcRenderer.invoke('widget:hide'),
     toggle: () => ipcRenderer.invoke('widget:toggle')
+  },
+  gaming: {
+    enable: () => ipcRenderer.invoke('gaming:enable'),
+    disable: () => ipcRenderer.invoke('gaming:disable'),
+    status: () => ipcRenderer.invoke('gaming:status')
+  },
+  ram: {
+    trim: () => ipcRenderer.invoke('ram:trim')
+  },
+  disk: {
+    health: () => ipcRenderer.invoke('disk:health'),
+    smartctlAvailable: () => ipcRenderer.invoke('disk:smartctlAvailable')
+  },
+  notifications: {
+    setEnabled: (b) => ipcRenderer.invoke('notifications:setEnabled', b),
+    isEnabled: () => ipcRenderer.invoke('notifications:isEnabled')
+  },
+  scheduler: {
+    get: () => ipcRenderer.invoke('scheduler:get'),
+    set: (patch) => ipcRenderer.invoke('scheduler:set', patch),
+    runNow: () => ipcRenderer.invoke('scheduler:runNow')
   }
 }
 

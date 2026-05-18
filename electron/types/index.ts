@@ -178,6 +178,50 @@ export interface AppSettings {
   }
 }
 
+// ---- Gaming Mode / Optimization ----
+export interface GamingModeStatus {
+  enabled: boolean
+  startedAt: number | null
+  loweredCount: number
+}
+
+export interface GamingModeResult {
+  ok: boolean
+  loweredCount: number
+  planChanged: boolean
+  error?: string
+}
+
+export interface RamTrimResult {
+  ok: boolean
+  freedBytes: number
+  error?: string
+}
+
+// ---- Disk Health ----
+export interface DiskHealthEntry {
+  device: string
+  model: string
+  serial: string | null
+  protocol: string
+  capacityBytes: number | null
+  status: 'PASSED' | 'FAILED' | 'UNKNOWN'
+  temperature: number | null
+  powerOnHours: number | null
+  reallocatedSectors: number | null
+  pendingSectors: number | null
+  uncorrectableErrors: number | null
+  warnings: string[]
+}
+
+// ---- Scheduler ----
+export interface SchedulerConfig {
+  enabled: boolean
+  intervalHours: number
+  categories: CleanerCategoryId[]
+  lastRunAt: number | null
+}
+
 // ---- IPC channels ----
 export interface IpcApi {
   system: {
@@ -187,6 +231,8 @@ export interface IpcApi {
     maximize: () => void
     closeToTray: () => void
     elevate: (action: string) => Promise<{ ok: boolean; error?: string }>
+    appVersion: () => Promise<string>
+    portableFallback: () => Promise<{ fallback: boolean }>
   }
   monitor: {
     start: (categories: ('fast' | 'slow')[]) => Promise<void>
@@ -237,6 +283,27 @@ export interface IpcApi {
     show: () => void
     hide: () => void
     toggle: () => void
+  }
+  gaming: {
+    enable: () => Promise<GamingModeResult>
+    disable: () => Promise<{ ok: boolean; restored: boolean }>
+    status: () => Promise<GamingModeStatus>
+  }
+  ram: {
+    trim: () => Promise<RamTrimResult>
+  }
+  disk: {
+    health: () => Promise<DiskHealthEntry[]>
+    smartctlAvailable: () => Promise<boolean>
+  }
+  notifications: {
+    setEnabled: (b: boolean) => Promise<{ ok: boolean }>
+    isEnabled: () => Promise<boolean>
+  }
+  scheduler: {
+    get: () => Promise<SchedulerConfig>
+    set: (patch: Partial<SchedulerConfig>) => Promise<SchedulerConfig>
+    runNow: () => Promise<{ ok: boolean; bytesFreed: number; filesCount: number }>
   }
 }
 

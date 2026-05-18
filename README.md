@@ -3,10 +3,11 @@
 Aplikasi desktop modern untuk monitoring & optimasi Windows.
 Ringan, portable, standalone, langsung jalan dari `.exe` tanpa install dependency.
 
-> Status: **Fase 1 (MVP)** — Monitoring realtime + Cleaner safe + Startup manager + Tray + Floating Widget. Fase berikutnya akan menambahkan Disk Health (smartctl), Gaming Mode, AI optimization recommendation, Benchmark, PDF report, Plugin system, dan Docker monitoring.
+> Status: **Fase 2** — Monitoring, Cleaner safe, Startup manager, Tray + Floating Widget, **Gaming Mode**, **RAM Optimizer**, **Disk Health (smartctl)**, **Notification alerts**, **Auto cleanup scheduler**. Fase 3 berikutnya akan menambahkan AI optimization recommendation, Benchmark, PDF report, Plugin system, dan Docker monitoring.
 
-## Fitur Fase 1
+## Fitur
 
+### Fase 1
 - **Monitoring realtime** (1s/2s polling, hanya saat aplikasi berjalan)
   - CPU usage, suhu, per-core, frekuensi
   - RAM usage (active vs cache)
@@ -26,14 +27,21 @@ Ringan, portable, standalone, langsung jalan dari `.exe` tanpa install dependenc
 - **Bahasa Indonesia default** + i18n ready (English)
 - **True portable**: SQLite, settings, log disimpan di `data/` sebelah `.exe`. Fallback ke `%APPDATA%\PulseOps` saat folder tidak writable
 
+### Fase 2 (baru)
+- **Gaming Mode** — switch power plan ke High Performance + lower priority untuk OneDrive, Dropbox, Slack, Discord, Spotify, dst. Reversible saat dimatikan
+- **RAM Optimizer** — `EmptyWorkingSet` via PowerShell P/Invoke, trim halaman tidak terpakai dari semua proses, lapor estimasi byte yang dibebaskan
+- **Disk Health** — SMART status & temperature via bundled `smartctl.exe` (perlu disalin ke `resources/bin/`). Deteksi PASSED/FAILED, reallocated/pending/uncorrectable sectors, suhu, power-on hours
+- **Notification alerts** — peringatan sustained-condition (5 ticks berturut-turut) untuk CPU >90%, RAM >90%, Disk >92%, GPU temp >85°C, dengan cooldown per-rule
+- **Auto cleanup scheduler** — bisa dijadwalkan tiap 6/12/24 jam. Hanya kategori safe (no admin) yang masuk default supaya tidak munculkan UAC tiba-tiba
+
 ## Arsitektur
 
 ```
 electron/                 # Main + Worker (Node.js, TypeScript)
-  main.ts                 # BrowserWindow, tray, lifecycle
+  main.ts                 # BrowserWindow, tray, lifecycle, scheduler
   preload.ts              # contextBridge untuk renderer utama
   widget-preload.ts       # contextBridge untuk floating widget
-  ipc/                    # Handler IPC (monitor, cleaner, system, ...)
+  ipc/                    # Handler IPC (monitor, cleaner, system, optimization, ...)
   workers/
     monitor.worker.ts     # Utility process polling 1s/2s
     collectors/           # CPU, memory, GPU, disk, network, processes
@@ -41,6 +49,10 @@ electron/                 # Main + Worker (Node.js, TypeScript)
   services/
     cleaner/              # scanners + executor + whitelist
     startup.ts
+    gaming.ts             # Gaming Mode + RAM optimizer
+    disk-health.ts        # smartctl wrapper (SMART JSON parser)
+    notifications.ts      # threshold alerts
+    scheduler.ts          # auto-cleanup interval scheduler
     db.ts                 # better-sqlite3 + migrations
     paths.ts              # true-portable path resolver + fallback
     logger.ts             # pino rotating file
@@ -48,14 +60,14 @@ electron/                 # Main + Worker (Node.js, TypeScript)
     tray.ts
     widget.ts
 src/                      # Renderer (React + Vite + Tailwind)
-  routes/                 # Dashboard, Processes, Cleaner, Startup, Settings
+  routes/                 # Dashboard, Processes, Cleaner, Optimize, Disk, Startup, Settings
   components/
   hooks/
   store/                  # Zustand: monitor, settings
   i18n/locales/{id,en}.json
   styles/globals.css
 resources/
-  bin/                    # nvidia-smi.exe (NOT committed; provide locally)
+  bin/                    # nvidia-smi.exe, smartctl.exe (NOT committed; provide locally)
   icons/                  # tray + app icons
 electron-builder yaml-equivalent dalam package.json -> "build"
 electron.vite.config.ts   # multi-entry: main, preload, widget-preload, monitor.worker, renderer, widget
@@ -63,13 +75,13 @@ electron.vite.config.ts   # multi-entry: main, preload, widget-preload, monitor.
 
 Tiga proses runtime:
 
-1. **Main** — window/tray/IPC/lifecycle
+1. **Main** — window/tray/IPC/lifecycle, scheduler, notifications
 2. **Utility Worker (monitor)** — polling realtime sehingga UI tidak nge-lag saat spawn `nvidia-smi`
 3. **Renderer** — React UI
 
 ## Memulai (development)
 
-> **Catatan:** PulseOps dibangun untuk **Windows 10/11 x64**. Beberapa fitur (registry, recycle bin, smartctl) hanya bermakna di Windows. Build & dev di Linux/macOS dapat dilakukan untuk uji UI, tapi banyak fitur akan no-op.
+> **Catatan:** PulseOps dibangun untuk **Windows 10/11 x64**. Beberapa fitur (registry, recycle bin, smartctl, EmptyWorkingSet) hanya bermakna di Windows.
 
 ```bash
 npm install
@@ -85,22 +97,22 @@ npm run build        # TypeScript compile + bundle ke out/
 npm run package      # build .exe portable ke release/
 ```
 
-Output: `release/PulseOps-1.0.0-portable.exe` (~120-150 MB tergantung dependency native).
+Output: `release/PulseOps-1.0.0-portable.exe` (~120-180 MB tergantung dependency native).
 
-`npm run verify:portable` akan menjalankan smoke test dasar (cek `data/` tercipta).
+## Native binaries bundled
 
-## NVIDIA bundled binary
+Sebelum build production, salin binary berikut ke `resources/bin/`:
 
-`nvidia-smi.exe` **tidak ikut di repo** (besar, lisensi dari NVIDIA). Sebelum build:
+- `nvidia-smi.exe` — dari `C:\Program Files\NVIDIA Corporation\NVSMI\nvidia-smi.exe`
+- `smartctl.exe` — dari https://www.smartmontools.org/ (untuk fitur Disk Health)
 
-1. Install NVIDIA driver di mesin build, atau
-2. Salin `C:\Program Files\NVIDIA Corporation\NVSMI\nvidia-smi.exe` ke `resources/bin/nvidia-smi.exe`
-
-Saat runtime, jika tidak ada bundled binary, PulseOps mencoba binary dari driver (PATH atau lokasi default). Jika juga tidak ada, fallback ke `systeminformation` untuk data GPU dasar.
+Aplikasi tetap jalan tanpa binary ini, tapi:
+- Tanpa `nvidia-smi`: GPU NVIDIA pakai `systeminformation` fallback (data terbatas)
+- Tanpa `smartctl`: halaman Disk Health menampilkan banner "smartctl belum tersedia"
 
 ## Hak admin / UAC
 
-PulseOps dijalankan sebagai user biasa (`asInvoker`). UAC akan diminta hanya saat user men-trigger fitur yang butuh admin (Windows Temp clean, DNS flush, Prefetch clean). Approach ini menghindari UAC popup setiap startup.
+PulseOps dijalankan sebagai user biasa (`asInvoker`). UAC akan diminta hanya saat user men-trigger fitur yang butuh admin (Windows Temp clean, DNS flush, Prefetch clean, Gaming Mode untuk system processes, RAM Optimizer untuk system processes). Approach ini menghindari UAC popup setiap startup.
 
 ## Aturan keamanan cleaner
 
@@ -117,8 +129,7 @@ PulseOps dijalankan sebagai user biasa (`asInvoker`). UAC akan diminta hanya saa
 
 ## Roadmap
 
-- **Fase 2:** Gaming Mode, RAM optimizer (EmptyWorkingSet), auto-cleanup scheduler, notification, command palette, Disk Health (smartctl bundled), English locale
-- **Fase 3:** AI optimization recommendation (rule-based), Benchmark mode, Export PDF report, Plugin system (sandbox JS), Docker/VPS monitoring via socket.io
+- **Fase 3 (2.0.0):** AI optimization recommendation (rule-based engine), Benchmark mode, Export PDF report, Plugin system (sandbox JS), Docker/VPS monitoring via socket.io, command palette (Ctrl+K), multi-GPU full UI
 
 ## Lisensi
 
@@ -126,4 +137,4 @@ MIT — gunakan, fork, modifikasi.
 
 ## Disclaimer
 
-Aplikasi ini melakukan operasi yang dapat memengaruhi konfigurasi sistem (delete file, registry edit, kill process, DNS flush). Walaupun ada whitelist & confirmation dialog, gunakan dengan pertimbangan dan backup penting sebelum operasi besar. Tidak ada garansi.
+Aplikasi ini melakukan operasi yang dapat memengaruhi konfigurasi sistem (delete file, registry edit, kill process, DNS flush, power plan switch, EmptyWorkingSet). Walaupun ada whitelist & confirmation dialog, gunakan dengan pertimbangan dan backup penting sebelum operasi besar. Tidak ada garansi.

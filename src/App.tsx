@@ -7,6 +7,8 @@ import Processes from './routes/Processes'
 import Cleaner from './routes/Cleaner'
 import Startup from './routes/Startup'
 import Settings from './routes/Settings'
+import Optimize from './routes/Optimize'
+import Disk from './routes/Disk'
 import { useSettingsStore } from './store/settings'
 import { useTranslation } from 'react-i18next'
 
@@ -36,6 +38,8 @@ export default function App(): JSX.Element {
               <Route path="/dashboard" element={<Dashboard />} />
               <Route path="/processes" element={<Processes />} />
               <Route path="/cleaner" element={<Cleaner />} />
+              <Route path="/optimize" element={<Optimize />} />
+              <Route path="/disk" element={<Disk />} />
               <Route path="/startup" element={<Startup />} />
               <Route path="/settings" element={<Settings />} />
             </Routes>

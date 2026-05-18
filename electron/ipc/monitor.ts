@@ -1,6 +1,8 @@
 import { ipcMain, BrowserWindow, utilityProcess, UtilityProcess, app } from 'electron'
 import path from 'path'
 import { logger } from '../services/logger'
+import { updateTrayStatus } from '../services/tray'
+import { processFastTick, processSlowTick } from '../services/notifications'
 
 let worker: UtilityProcess | null = null
 let workerReady = false
@@ -54,9 +56,25 @@ function spawnWorker(): void {
         break
       case 'tick:fast':
         broadcast('monitor:tick', { kind: 'fast', payload: msg.data })
+        // Update tray with latest CPU/RAM
+        try {
+          updateTrayStatus(msg.data?.cpu?.usage ?? 0, msg.data?.memory?.percent ?? 0)
+        } catch {
+          // ignore tray errors
+        }
+        try {
+          processFastTick(msg.data)
+        } catch {
+          // ignore notification errors
+        }
         break
       case 'tick:slow':
         broadcast('monitor:tick', { kind: 'slow', payload: msg.data })
+        try {
+          processSlowTick(msg.data)
+        } catch {
+          // ignore notification errors
+        }
         break
       case 'error':
         broadcast('monitor:error', msg.data)

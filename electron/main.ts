@@ -1,13 +1,14 @@
-import { app, BrowserWindow, Menu, nativeTheme, shell } from 'electron'
+import { app, BrowserWindow, Menu, shell } from 'electron'
 import path from 'path'
 import { logger } from './services/logger'
 import { getDataDir, isPortableFallback } from './services/paths'
 import { getDb, closeDb } from './services/db'
 import { registerAllIpc } from './ipc'
 import { startMonitor, stopMonitor } from './ipc/monitor'
-import { createTray, destroyTray, updateTrayStatus, rebuildMenu } from './services/tray'
-import { createWidget, hideWidget, toggleWidget } from './services/widget'
+import { createTray, destroyTray } from './services/tray'
+import { createWidget, showWidget, toggleWidget } from './services/widget'
 import { getAppSettings } from './ipc/settings'
+import * as scheduler from './services/scheduler'
 
 let mainWindow: BrowserWindow | null = null
 let isQuitting = false
@@ -103,24 +104,11 @@ function setupTray(): void {
       app.quit()
     }
   })
-  rebuildMenu({
-    showMain: () => mainWindow?.show(),
-    toggleWidget: () => toggleWidget(),
-    quickClean: () => mainWindow?.webContents.send('app:navigate', '/cleaner?quick=1'),
-    openSettings: () => mainWindow?.webContents.send('app:navigate', '/settings'),
-    quit: () => {
-      isQuitting = true
-      app.quit()
-    }
-  })
 }
 
 function trayUpdateLoop(): void {
-  // Listen for fast ticks via main relay to update tray text
-  const { ipcMain } = require('electron') as typeof import('electron')
-  ipcMain.on('__tray_tick__', () => {
-    // not used; tray updates piggyback on broadcast hook below
-  })
+  // Tray status updates are wired directly from the monitor IPC bridge
+  // (see registerMonitorIpc). Nothing more to do here.
 }
 
 // Single instance
@@ -148,6 +136,7 @@ app.whenReady().then(() => {
 
   registerAllIpc()
   trayUpdateLoop()
+  scheduler.init()
 
   mainWindow = createMainWindow()
   setupTray()
@@ -156,21 +145,8 @@ app.whenReady().then(() => {
   const settings = getAppSettings()
   if (settings.widget.visible) {
     createWidget()
-    setTimeout(() => {
-      const w = require('./services/widget') as typeof import('./services/widget')
-      w.showWidget()
-    }, 800)
+    setTimeout(() => showWidget(), 800)
   }
-
-  // Hook tray status updates by listening to ipc events from main relay
-  const { ipcMain } = require('electron') as typeof import('electron')
-  ipcMain.on('monitor:internal:fast', (_e, payload: any) => {
-    try {
-      updateTrayStatus(payload?.cpu?.usage ?? 0, payload?.memory?.percent ?? 0)
-    } catch {
-      // ignore
-    }
-  })
 
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) {
@@ -197,6 +173,7 @@ app.on('quit', () => {
   } catch {
     // ignore
   }
+  scheduler.stop()
   destroyTray()
   closeDb()
 })
