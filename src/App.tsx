@@ -9,6 +9,7 @@ import Startup from './routes/Startup'
 import Settings from './routes/Settings'
 import Optimize from './routes/Optimize'
 import Disk from './routes/Disk'
+import Recommendations from './routes/Recommendations'
 import { useSettingsStore } from './store/settings'
 import { useTranslation } from 'react-i18next'
 
@@ -36,6 +37,7 @@ export default function App(): JSX.Element {
             <Routes>
               <Route path="/" element={<Navigate to="/dashboard" replace />} />
               <Route path="/dashboard" element={<Dashboard />} />
+              <Route path="/recommendations" element={<Recommendations />} />
               <Route path="/processes" element={<Processes />} />
               <Route path="/cleaner" element={<Cleaner />} />
               <Route path="/optimize" element={<Optimize />} />

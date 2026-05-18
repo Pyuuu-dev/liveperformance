@@ -8,7 +8,8 @@ import {
   Settings as SettingsIcon,
   Zap,
   HardDrive,
-  Gamepad2
+  Gamepad2,
+  Wand2
 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
@@ -20,6 +21,7 @@ interface NavItem {
 
 const items: NavItem[] = [
   { to: '/dashboard', icon: LayoutDashboard, key: 'nav.dashboard' },
+  { to: '/recommendations', icon: Wand2, key: 'nav.recommendations' },
   { to: '/processes', icon: Cpu, key: 'nav.processes' },
   { to: '/cleaner', icon: Sparkles, key: 'nav.cleaner' },
   { to: '/optimize', icon: Gamepad2, key: 'nav.optimize' },

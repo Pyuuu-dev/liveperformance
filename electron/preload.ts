@@ -73,6 +73,18 @@ const api: IpcApi = {
     get: () => ipcRenderer.invoke('scheduler:get'),
     set: (patch) => ipcRenderer.invoke('scheduler:set', patch),
     runNow: () => ipcRenderer.invoke('scheduler:runNow')
+  },
+  ai: {
+    analyze: () => ipcRenderer.invoke('ai:analyze'),
+    explain: (ruleId) => ipcRenderer.invoke('ai:explain', ruleId),
+    status: () => ipcRenderer.invoke('ai:status'),
+    setConfig: (cfg) => ipcRenderer.invoke('ai:setConfig', cfg),
+    clearConfig: () => ipcRenderer.invoke('ai:clearConfig'),
+    test: () => ipcRenderer.invoke('ai:test'),
+    ask: (query, includeSnapshot) =>
+      ipcRenderer.invoke('ai:ask', { query, includeSnapshot }),
+    intent: (intent, payload) =>
+      ipcRenderer.invoke('ai:intent', { intent, payload })
   }
 }
 

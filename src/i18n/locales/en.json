@@ -5,6 +5,7 @@
   },
   "nav": {
     "dashboard": "Dashboard",
+    "recommendations": "Recommendations",
     "processes": "Processes",
     "cleaner": "Cleaner",
     "optimize": "Optimize",
@@ -96,5 +97,12 @@
     "error": "Error",
     "warning": "Warning",
     "success": "Success"
+  },
+  "ai": {
+    "title": "Recommendations",
+    "askPlaceholder": "Ask anything about your system...",
+    "ask": "Send",
+    "send": "Send",
+    "providerSection": "AI Provider (Bring Your Own Key)"
   }
 }

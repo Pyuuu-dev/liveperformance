@@ -1,9 +1,34 @@
 import React, { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useSettingsStore } from '../store/settings'
-import { Sun, Moon, Monitor, Bell, Clock } from 'lucide-react'
+import { Sun, Moon, Monitor, Bell, Clock, Sparkles, Eye, EyeOff, Loader2, KeyRound } from 'lucide-react'
 import { formatBytes } from '../lib/format'
-import type { SchedulerConfig } from '../../electron/types'
+import type { SchedulerConfig, AiProvider, AiAskResult } from '../../electron/types'
+
+interface AiStatus {
+  configured: boolean
+  provider: AiProvider | null
+  model: string | null
+  encrypted: boolean
+}
+
+const PROVIDER_LABELS: Record<AiProvider, string> = {
+  groq: 'Groq (Llama / Mixtral) — gratis tier',
+  gemini: 'Google Gemini Flash — gratis tier',
+  openrouter: 'OpenRouter (multi-model)',
+  openai: 'OpenAI (gpt-4o-mini, dst)',
+  anthropic: 'Anthropic Claude Haiku',
+  custom: 'Custom (OpenAI-compatible)'
+}
+
+const PROVIDER_DEFAULT_MODEL: Record<AiProvider, string> = {
+  groq: 'llama-3.3-70b-versatile',
+  openai: 'gpt-4o-mini',
+  anthropic: 'claude-3-5-haiku-latest',
+  gemini: 'gemini-1.5-flash',
+  openrouter: 'meta-llama/llama-3.3-70b-instruct:free',
+  custom: 'gpt-4o-mini'
+}
 
 export default function Settings(): JSX.Element {
   const { t, i18n } = useTranslation()
@@ -14,6 +39,15 @@ export default function Settings(): JSX.Element {
   const [notifEnabled, setNotifEnabled] = useState(true)
   const [scheduler, setScheduler] = useState<SchedulerConfig | null>(null)
   const [runningSchedule, setRunningSchedule] = useState(false)
+  const [aiStatus, setAiStatus] = useState<AiStatus | null>(null)
+  const [aiProvider, setAiProvider] = useState<AiProvider>('groq')
+  const [aiKey, setAiKey] = useState('')
+  const [aiModel, setAiModel] = useState('')
+  const [aiBaseUrl, setAiBaseUrl] = useState('')
+  const [aiKeyVisible, setAiKeyVisible] = useState(false)
+  const [aiTesting, setAiTesting] = useState(false)
+  const [aiTestResult, setAiTestResult] = useState<AiAskResult | null>(null)
+  const [aiSaving, setAiSaving] = useState(false)
 
   useEffect(() => {
     let mounted = true
@@ -28,6 +62,14 @@ export default function Settings(): JSX.Element {
     })
     void window.pulseops.scheduler.get().then((c) => {
       if (mounted) setScheduler(c)
+    })
+    void window.pulseops.ai.status().then((s) => {
+      if (!mounted) return
+      setAiStatus(s)
+      if (s.provider) {
+        setAiProvider(s.provider)
+        if (s.model) setAiModel(s.model)
+      }
     })
     return () => {
       mounted = false
@@ -166,6 +208,155 @@ export default function Settings(): JSX.Element {
               </button>
             </Row>
           </>
+        )}
+      </Section>
+
+      <Section title="AI Provider (Bring Your Own Key)">
+        <div className="text-[12.5px] text-text-muted -mt-1">
+          PulseOps sudah punya rekomendasi rule-based gratis. Tambahkan API key di sini hanya kalau
+          ingin fitur "Tanya AI" untuk natural-language Q&A. Key disimpan terenkripsi di komputer
+          Anda dan dipakai langsung ke provider — tidak melewati server kami.
+        </div>
+
+        <Row label="Provider">
+          <select
+            className="input !w-auto"
+            value={aiProvider}
+            onChange={(e) => {
+              const p = e.target.value as AiProvider
+              setAiProvider(p)
+              setAiModel(PROVIDER_DEFAULT_MODEL[p])
+            }}
+          >
+            {(Object.keys(PROVIDER_LABELS) as AiProvider[]).map((p) => (
+              <option key={p} value={p}>
+                {PROVIDER_LABELS[p]}
+              </option>
+            ))}
+          </select>
+        </Row>
+
+        <Row label="API Key">
+          <div className="flex gap-2 items-center">
+            <input
+              type={aiKeyVisible ? 'text' : 'password'}
+              className="input !w-72"
+              placeholder={
+                aiStatus?.configured
+                  ? '••••••••••••••• (tersimpan)'
+                  : 'Tempelkan API key di sini'
+              }
+              value={aiKey}
+              onChange={(e) => setAiKey(e.target.value)}
+            />
+            <button
+              className="btn !py-1.5 !px-2"
+              onClick={() => setAiKeyVisible((v) => !v)}
+            >
+              {aiKeyVisible ? <EyeOff size={14} /> : <Eye size={14} />}
+            </button>
+          </div>
+        </Row>
+
+        <Row label="Model">
+          <input
+            type="text"
+            className="input !w-72"
+            placeholder={PROVIDER_DEFAULT_MODEL[aiProvider]}
+            value={aiModel}
+            onChange={(e) => setAiModel(e.target.value)}
+          />
+        </Row>
+
+        {aiProvider === 'custom' && (
+          <Row label="Base URL">
+            <input
+              type="url"
+              className="input !w-72"
+              placeholder="https://your-llm-host/v1"
+              value={aiBaseUrl}
+              onChange={(e) => setAiBaseUrl(e.target.value)}
+            />
+          </Row>
+        )}
+
+        <Row label="">
+          <div className="flex gap-2 flex-wrap">
+            <button
+              className="btn btn-primary"
+              disabled={aiSaving || (!aiKey && !aiStatus?.configured)}
+              onClick={async () => {
+                setAiSaving(true)
+                try {
+                  const patch: any = {
+                    provider: aiProvider,
+                    model: aiModel || PROVIDER_DEFAULT_MODEL[aiProvider]
+                  }
+                  if (aiKey) patch.apiKey = aiKey
+                  if (aiProvider === 'custom') patch.baseUrl = aiBaseUrl
+                  const s = await window.pulseops.ai.setConfig(patch)
+                  setAiStatus(s)
+                  setAiKey('')
+                } finally {
+                  setAiSaving(false)
+                }
+              }}
+            >
+              {aiSaving ? <Loader2 size={14} className="animate-spin" /> : <KeyRound size={14} />}
+              Simpan
+            </button>
+            <button
+              className="btn"
+              disabled={aiTesting || !aiStatus?.configured}
+              onClick={async () => {
+                setAiTesting(true)
+                setAiTestResult(null)
+                try {
+                  const r = await window.pulseops.ai.test()
+                  setAiTestResult(r)
+                } finally {
+                  setAiTesting(false)
+                }
+              }}
+            >
+              {aiTesting ? <Loader2 size={14} className="animate-spin" /> : <Sparkles size={14} />}
+              Test koneksi
+            </button>
+            {aiStatus?.configured && (
+              <button
+                className="btn btn-danger"
+                onClick={async () => {
+                  if (!window.confirm('Hapus konfigurasi AI?')) return
+                  const s = await window.pulseops.ai.clearConfig()
+                  setAiStatus(s)
+                }}
+              >
+                Hapus
+              </button>
+            )}
+          </div>
+        </Row>
+
+        {aiTestResult && (
+          <div
+            className={`text-[12.5px] p-2 rounded border ${
+              aiTestResult.ok
+                ? 'border-success/40 bg-success/5'
+                : 'border-danger/40 bg-danger/10 text-danger'
+            }`}
+          >
+            {aiTestResult.ok
+              ? `Berhasil — ${aiTestResult.text?.slice(0, 200)}`
+              : `Gagal: ${aiTestResult.error}`}
+          </div>
+        )}
+
+        {aiStatus?.configured && (
+          <div className="text-[11.5px] text-text-muted">
+            Status: tersimpan ({aiStatus.provider}
+            {aiStatus.model ? ` · ${aiStatus.model}` : ''}){' '}
+            {aiStatus.encrypted ? '· terenkripsi' : '· plain (safeStorage tidak tersedia)'}
+          </div>
         )}
       </Section>
 

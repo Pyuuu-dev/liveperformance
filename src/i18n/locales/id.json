@@ -5,6 +5,7 @@
   },
   "nav": {
     "dashboard": "Dashboard",
+    "recommendations": "Rekomendasi",
     "processes": "Proses",
     "cleaner": "Pembersih",
     "optimize": "Optimasi",
@@ -96,5 +97,12 @@
     "error": "Error",
     "warning": "Peringatan",
     "success": "Berhasil"
+  },
+  "ai": {
+    "title": "Rekomendasi",
+    "askPlaceholder": "Tanya bebas tentang sistem Anda...",
+    "ask": "Kirim",
+    "send": "Kirim",
+    "providerSection": "AI Provider (Bring Your Own Key)"
   }
 }

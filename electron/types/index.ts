@@ -3,6 +3,8 @@
  * Renderer accesses these via the @shared alias.
  */
 
+export type { AiProvider, AiProviderConfig, AiAskResult, Recommendation, RecAction, RecSeverity, RecCategory, SnapshotSlim } from './ai'
+
 export interface CpuSample {
   usage: number // 0-100
   perCore: number[] // 0-100
@@ -304,6 +306,16 @@ export interface IpcApi {
     get: () => Promise<SchedulerConfig>
     set: (patch: Partial<SchedulerConfig>) => Promise<SchedulerConfig>
     runNow: () => Promise<{ ok: boolean; bytesFreed: number; filesCount: number }>
+  }
+  ai: {
+    analyze: () => Promise<{ snapshot: import('./ai').SnapshotSlim; recommendations: import('./ai').Recommendation[] }>
+    explain: (ruleId: string) => Promise<{ rule: any; state: any }>
+    status: () => Promise<{ configured: boolean; provider: import('./ai').AiProvider | null; model: string | null; encrypted: boolean }>
+    setConfig: (cfg: Partial<import('./ai').AiProviderConfig>) => Promise<{ configured: boolean; provider: import('./ai').AiProvider | null; model: string | null; encrypted: boolean }>
+    clearConfig: () => Promise<{ configured: boolean; provider: import('./ai').AiProvider | null; model: string | null; encrypted: boolean }>
+    test: () => Promise<import('./ai').AiAskResult>
+    ask: (query: string, includeSnapshot?: boolean) => Promise<import('./ai').AiAskResult>
+    intent: (intent: string, payload?: unknown) => Promise<{ ok: boolean; error?: string }>
   }
 }
 

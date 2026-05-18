@@ -3,7 +3,128 @@
 Aplikasi desktop modern untuk monitoring & optimasi Windows.
 Ringan, portable, standalone, langsung jalan dari `.exe` tanpa install dependency.
 
-> Status: **Fase 2** — Monitoring, Cleaner safe, Startup manager, Tray + Floating Widget, **Gaming Mode**, **RAM Optimizer**, **Disk Health (smartctl)**, **Notification alerts**, **Auto cleanup scheduler**. Fase 3 berikutnya akan menambahkan AI optimization recommendation, Benchmark, PDF report, Plugin system, dan Docker monitoring.
+> Status: **Fase 3** — Monitoring, Cleaner safe, Startup manager, Tray + Floating Widget, Gaming Mode, RAM Optimizer, Disk Health (smartctl), Notification alerts, Auto cleanup scheduler, **AI Recommendations (rule-based + BYOK LLM)**.
+
+## Fitur
+
+### Fase 1
+- **Monitoring realtime** (1s/2s polling, hanya saat aplikasi berjalan)
+  - CPU usage, suhu, per-core, frekuensi
+  - RAM usage (active vs cache)
+  - GPU multi-vendor (NVIDIA via `nvidia-smi` bundled, AMD/Intel via `systeminformation`)
+  - Disk usage & I/O
+  - Network throughput
+  - Top processes (CPU/RAM)
+- **Cleaner safe-by-default** dengan flow scan → preview → confirm → execute
+- **Startup manager**, **Kill heavy process**, tray icon dinamis, floating widget
+- **Dark mode default + toggle Light**, **i18n ID/EN**
+- **True portable**: SQLite, settings, log di `data/` sebelah `.exe`, fallback `%APPDATA%\PulseOps`
+
+### Fase 2
+- **Gaming Mode** — switch power plan ke High Performance + lower priority untuk OneDrive/Dropbox/Slack/Teams/Discord/Spotify, dst. Reversible
+- **RAM Optimizer** — `EmptyWorkingSet` via PowerShell P/Invoke
+- **Disk Health** — SMART status & temperature via bundled `smartctl.exe`
+- **Notification alerts** — sustained-condition (5 ticks) + cooldown per-rule
+- **Auto cleanup scheduler** — interval 6/12/24 jam (kategori safe only)
+
+### Fase 3 (baru)
+- **Rekomendasi otomatis** — engine rule-based di `electron/services/ai/`. 12 rule yang menganalisis snapshot sistem (CPU, RAM, GPU, disk, top proses, cleanup cache, startup count, gaming mode) dan mengeluarkan kartu saran berbobot severity (info/warning/critical) dengan tombol aksi langsung (Trim RAM, Kill PID, Open Cleaner, dst). Berjalan offline, deterministic, gratis.
+- **Tanya AI (BYOK — Bring Your Own Key)** — opsional. User bisa isi API key sendiri di Settings untuk unlock natural-language Q&A:
+  - **Groq** (gratis tier generous, latency rendah)
+  - **Google Gemini** (gratis tier 60 req/menit untuk Flash)
+  - **OpenRouter** (multi-model, ada model gratis)
+  - **OpenAI** (gpt-4o-mini, dst)
+  - **Anthropic Claude** (Haiku murah)
+  - **Custom** (endpoint OpenAI-compatible, mis. self-hosted vLLM atau Ollama via gateway)
+  - Key disimpan **terenkripsi** via `safeStorage` Electron (DPAPI di Windows). Snapshot yang dikirim ke provider **diredaksi** (no PIDs, no usernames, no file paths, no command lines, no GPU serials). Request langsung user → provider, tidak melewati server kami.
+
+## Arsitektur
+
+```
+electron/
+  main.ts
+  preload.ts                # contextBridge bridge
+  widget-preload.ts
+  ipc/                      # monitor, cleaner, system, optimization, ai, ...
+  workers/
+    monitor.worker.ts       # Utility process polling 1s/2s
+    collectors/
+  services/
+    cleaner/                # scanners + executor + whitelist
+    ai/
+      engine.ts             # match rules with sustained-condition + cooldown
+      rules.ts              # 12 rules, deterministic, pure
+      snapshot.ts           # build SnapshotSlim from current system
+      llm.ts                # BYOK client (Groq/OpenAI/Anthropic/Gemini/OpenRouter/custom)
+    gaming.ts               # Gaming Mode + RAM optimizer
+    disk-health.ts          # smartctl JSON wrapper
+    notifications.ts        # threshold alerts
+    scheduler.ts            # auto-cleanup interval
+    startup.ts              # registry/folder Startup
+    db.ts                   # better-sqlite3 + migrations
+    paths.ts                # true-portable + fallback APPDATA
+    elevation.ts            # sudo-prompt UAC
+    tray.ts / widget.ts / logger.ts
+src/
+  routes/                   # Dashboard, Recommendations, Processes, Cleaner, Optimize, Disk, Startup, Settings
+  components/, hooks/, store/ (Zustand), i18n/, styles/
+resources/
+  bin/                      # nvidia-smi.exe, smartctl.exe (NOT committed; provide locally)
+  icons/
+electron.vite.config.ts
+```
+
+## Memulai (development)
+
+```bash
+npm install     # auto-rebuild native modules (better-sqlite3)
+npm run dev     # electron-vite dev with HMR
+npm run package # → release/PulseOps-1.0.0-portable.exe
+```
+
+## Native binaries bundled
+
+Sebelum build production, salin binary berikut ke `resources/bin/`:
+
+- `nvidia-smi.exe` — dari `C:\Program Files\NVIDIA Corporation\NVSMI\nvidia-smi.exe`
+- `smartctl.exe` — dari https://www.smartmontools.org/
+
+Aplikasi tetap jalan tanpa binary ini, tapi GPU NVIDIA akan terbatas (fallback `systeminformation`) dan halaman Disk Health menampilkan banner "smartctl belum tersedia".
+
+## Hak admin / UAC
+
+PulseOps dijalankan sebagai user biasa (`asInvoker`). UAC hanya muncul saat user men-trigger fitur yang butuh admin (Windows Temp clean, DNS flush, Prefetch clean, Gaming Mode untuk system processes, RAM Optimizer untuk system processes).
+
+## Privacy & AI
+
+- **Rule-based engine selalu offline.** Tidak ada panggilan jaringan dari fitur Rekomendasi default.
+- **Tanya AI hanya jalan kalau user secara eksplisit memasukkan API key.** Tidak ada API key bawaan.
+- Snapshot yang dikirim ke provider sudah ter-redaksi (lihat `electron/services/ai/llm.ts → redactSnapshot`).
+- API key disimpan di SQLite `settings` table dalam bentuk `enc:<base64>` (DPAPI via Electron `safeStorage`). Kalau `safeStorage` tidak tersedia, key disimpan dalam plaintext dan UI menampilkan banner peringatan.
+
+## Aturan keamanan cleaner
+
+- **Hard whitelist** baked-in di `electron/services/cleaner/whitelist.ts`
+- Setiap item dicek 2x: oleh scanner (memilih path target) dan oleh executor (defense in depth)
+- Default mode `recycle` (`shell.trashItem`) — reversible
+- Audit log di SQLite `cleanup_history` (max 200 entry)
+
+## Path data
+
+- Default: `<dir-of-exe>/data/pulseops.db` — true portable
+- Fallback: `%APPDATA%\PulseOps\pulseops.db` — bila folder .exe write-protected
+
+## Roadmap selanjutnya
+
+- Benchmark mode (CPU/RAM/disk synthetic), Export PDF report, Plugin system (sandbox JS), Docker/VPS remote monitoring via socket.io, command palette Ctrl+K.
+
+## Lisensi
+
+MIT.
+
+## Disclaimer
+
+Aplikasi ini melakukan operasi yang dapat memengaruhi konfigurasi sistem (delete file, registry edit, kill process, DNS flush, power plan switch, EmptyWorkingSet). Walaupun ada whitelist & confirmation dialog, gunakan dengan pertimbangan dan backup penting sebelum operasi besar. Tidak ada garansi.
 
 ## Fitur
 
