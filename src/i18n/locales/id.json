@@ -1,0 +1,98 @@
+{
+  "app": {
+    "name": "PulseOps",
+    "tagline": "Monitor & optimize Windows Anda secara realtime"
+  },
+  "nav": {
+    "dashboard": "Dashboard",
+    "processes": "Proses",
+    "cleaner": "Pembersih",
+    "startup": "Startup",
+    "settings": "Pengaturan"
+  },
+  "kpi": {
+    "cpu": "CPU",
+    "ram": "RAM",
+    "gpu": "GPU",
+    "disk": "Disk",
+    "network": "Jaringan",
+    "temp": "Suhu"
+  },
+  "actions": {
+    "scan": "Scan",
+    "clean": "Bersihkan",
+    "cancel": "Batal",
+    "confirm": "Konfirmasi",
+    "save": "Simpan",
+    "kill": "Akhiri Proses",
+    "show": "Tampilkan",
+    "hide": "Sembunyikan",
+    "toggleWidget": "Tampilkan Widget",
+    "quickClean": "Quick Clean",
+    "viewAll": "Lihat semua",
+    "minimize": "Minimize",
+    "maximize": "Maximize",
+    "close": "Close"
+  },
+  "cleaner": {
+    "title": "Pembersih Sistem",
+    "subtitle": "Scan dulu, lihat preview, baru bersihkan. Default mode: Recycle Bin.",
+    "totalFound": "Total ditemukan",
+    "totalSelected": "Total dipilih",
+    "scanInProgress": "Scanning...",
+    "noResults": "Tidak ada item untuk dibersihkan.",
+    "modeRecycle": "Recycle Bin (bisa di-undo)",
+    "modePermanent": "Hapus Permanen",
+    "confirmTitle": "Konfirmasi Pembersihan",
+    "confirmBody": "Anda akan menghapus {{count}} file ({{size}}) dengan mode {{mode}}.",
+    "history": "Riwayat Pembersihan"
+  },
+  "processes": {
+    "title": "Proses Aktif",
+    "name": "Nama",
+    "pid": "PID",
+    "cpu": "CPU",
+    "memory": "RAM",
+    "user": "User",
+    "command": "Command",
+    "killConfirmTitle": "Akhiri proses?",
+    "killConfirmBody": "Proses {{name}} (PID {{pid}}) akan dihentikan. Pekerjaan yang belum disimpan bisa hilang.",
+    "protected": "Proses sistem ini terproteksi dan tidak bisa diakhiri."
+  },
+  "startup": {
+    "title": "Startup Apps",
+    "subtitle": "Toggle untuk mencegah aplikasi berjalan saat Windows booting.",
+    "scope": "Sumber",
+    "name": "Nama",
+    "command": "Command",
+    "enabled": "Aktif"
+  },
+  "settings": {
+    "title": "Pengaturan",
+    "appearance": "Tampilan",
+    "theme": "Tema",
+    "language": "Bahasa",
+    "system": "Sistem",
+    "closeToTray": "Tutup ke tray (jangan keluar)",
+    "widget": "Floating Widget",
+    "about": "Tentang",
+    "themes": { "dark": "Gelap", "light": "Terang" },
+    "languages": { "id": "Bahasa Indonesia", "en": "English" }
+  },
+  "dashboard": {
+    "title": "Dashboard",
+    "topProcesses": "Top Proses",
+    "system": "Sistem",
+    "quickActions": "Aksi Cepat",
+    "noGpu": "GPU tidak terdeteksi"
+  },
+  "common": {
+    "loading": "Memuat...",
+    "yes": "Ya",
+    "no": "Tidak",
+    "ok": "OK",
+    "error": "Error",
+    "warning": "Peringatan",
+    "success": "Berhasil"
+  }
+}

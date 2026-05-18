@@ -1,0 +1,113 @@
+{
+  "name": "pulseops",
+  "version": "1.0.0",
+  "private": true,
+  "description": "PulseOps - Modern Windows monitoring & optimizer (portable, standalone)",
+  "author": "PulseOps",
+  "license": "MIT",
+  "main": "out/main/main.js",
+  "scripts": {
+    "dev": "electron-vite dev",
+    "build": "electron-vite build",
+    "typecheck:node": "tsc -p tsconfig.node.json --noEmit",
+    "typecheck:web": "tsc -p tsconfig.web.json --noEmit",
+    "typecheck": "npm run typecheck:node && npm run typecheck:web",
+    "lint": "eslint . --ext .ts,.tsx",
+    "rebuild": "electron-rebuild -f -w better-sqlite3",
+    "package": "npm run build && electron-builder --win portable --x64",
+    "package:dir": "npm run build && electron-builder --dir",
+    "verify:portable": "node scripts/verify-portable.cjs",
+    "postinstall": "electron-builder install-app-deps"
+  },
+  "dependencies": {
+    "better-sqlite3": "11.3.0",
+    "check-disk-space": "3.4.0",
+    "drivelist": "12.0.2",
+    "electron-store": "10.0.0",
+    "node-os-utils": "1.3.7",
+    "pidusage": "3.0.2",
+    "pino": "9.5.0",
+    "ps-list": "8.1.1",
+    "socket.io": "4.8.1",
+    "sudo-prompt": "9.2.1",
+    "systeminformation": "5.23.5"
+  },
+  "devDependencies": {
+    "@types/better-sqlite3": "7.6.11",
+    "@types/node": "22.7.5",
+    "@types/node-os-utils": "1.3.4",
+    "@types/pidusage": "2.0.5",
+    "@types/react": "18.3.11",
+    "@types/react-dom": "18.3.0",
+    "@vitejs/plugin-react": "4.3.2",
+    "autoprefixer": "10.4.20",
+    "electron": "32.2.0",
+    "electron-builder": "25.1.8",
+    "electron-rebuild": "3.2.9",
+    "electron-vite": "2.3.0",
+    "eslint": "8.57.1",
+    "framer-motion": "11.11.7",
+    "i18next": "23.15.2",
+    "lucide-react": "0.453.0",
+    "postcss": "8.4.47",
+    "prettier": "3.3.3",
+    "react": "18.3.1",
+    "react-dom": "18.3.1",
+    "react-i18next": "15.0.3",
+    "react-router-dom": "6.27.0",
+    "recharts": "2.13.0",
+    "tailwindcss": "3.4.13",
+    "typescript": "5.6.3",
+    "vite": "5.4.9",
+    "zustand": "5.0.0-rc.2"
+  },
+  "build": {
+    "extends": null,
+    "appId": "com.pulseops.app",
+    "productName": "PulseOps",
+    "directories": {
+      "output": "release",
+      "buildResources": "resources"
+    },
+    "files": [
+      "out/**/*",
+      "package.json",
+      "!**/node_modules/*/{CHANGELOG.md,README.md,readme.md,*.d.ts}",
+      "!**/node_modules/*/{test,__tests__,docs,example,examples}",
+      "!**/*.{map,ts,tsx}"
+    ],
+    "extraResources": [
+      {
+        "from": "resources/bin",
+        "to": "bin",
+        "filter": ["**/*"]
+      },
+      {
+        "from": "resources/icons",
+        "to": "icons"
+      }
+    ],
+    "asar": true,
+    "asarUnpack": [
+      "**/node_modules/better-sqlite3/**",
+      "**/node_modules/systeminformation/**"
+    ],
+    "compression": "maximum",
+    "removePackageScripts": true,
+    "win": {
+      "target": [
+        {
+          "target": "portable",
+          "arch": ["x64"]
+        }
+      ],
+      "icon": "resources/icons/app.ico",
+      "artifactName": "${productName}-${version}-portable.exe",
+      "requestedExecutionLevel": "asInvoker"
+    },
+    "portable": {
+      "artifactName": "${productName}-${version}-portable.exe",
+      "unpackDirName": false
+    }
+  }
+}

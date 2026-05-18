@@ -1,0 +1,98 @@
+{
+  "app": {
+    "name": "PulseOps",
+    "tagline": "Monitor & optimize your Windows in realtime"
+  },
+  "nav": {
+    "dashboard": "Dashboard",
+    "processes": "Processes",
+    "cleaner": "Cleaner",
+    "startup": "Startup",
+    "settings": "Settings"
+  },
+  "kpi": {
+    "cpu": "CPU",
+    "ram": "RAM",
+    "gpu": "GPU",
+    "disk": "Disk",
+    "network": "Network",
+    "temp": "Temp"
+  },
+  "actions": {
+    "scan": "Scan",
+    "clean": "Clean",
+    "cancel": "Cancel",
+    "confirm": "Confirm",
+    "save": "Save",
+    "kill": "End Process",
+    "show": "Show",
+    "hide": "Hide",
+    "toggleWidget": "Toggle Widget",
+    "quickClean": "Quick Clean",
+    "viewAll": "View all",
+    "minimize": "Minimize",
+    "maximize": "Maximize",
+    "close": "Close"
+  },
+  "cleaner": {
+    "title": "System Cleaner",
+    "subtitle": "Scan first, preview, then clean. Default mode: Recycle Bin.",
+    "totalFound": "Total found",
+    "totalSelected": "Total selected",
+    "scanInProgress": "Scanning...",
+    "noResults": "Nothing to clean.",
+    "modeRecycle": "Recycle Bin (undoable)",
+    "modePermanent": "Permanent Delete",
+    "confirmTitle": "Confirm Cleanup",
+    "confirmBody": "You are about to delete {{count}} files ({{size}}) using {{mode}}.",
+    "history": "Cleanup History"
+  },
+  "processes": {
+    "title": "Active Processes",
+    "name": "Name",
+    "pid": "PID",
+    "cpu": "CPU",
+    "memory": "RAM",
+    "user": "User",
+    "command": "Command",
+    "killConfirmTitle": "End process?",
+    "killConfirmBody": "Process {{name}} (PID {{pid}}) will be terminated. Unsaved work may be lost.",
+    "protected": "This system process is protected and cannot be ended."
+  },
+  "startup": {
+    "title": "Startup Apps",
+    "subtitle": "Toggle to prevent apps from running on Windows boot.",
+    "scope": "Source",
+    "name": "Name",
+    "command": "Command",
+    "enabled": "Enabled"
+  },
+  "settings": {
+    "title": "Settings",
+    "appearance": "Appearance",
+    "theme": "Theme",
+    "language": "Language",
+    "system": "System",
+    "closeToTray": "Close to tray (don't quit)",
+    "widget": "Floating Widget",
+    "about": "About",
+    "themes": { "dark": "Dark", "light": "Light" },
+    "languages": { "id": "Bahasa Indonesia", "en": "English" }
+  },
+  "dashboard": {
+    "title": "Dashboard",
+    "topProcesses": "Top Processes",
+    "system": "System",
+    "quickActions": "Quick Actions",
+    "noGpu": "GPU not detected"
+  },
+  "common": {
+    "loading": "Loading...",
+    "yes": "Yes",
+    "no": "No",
+    "ok": "OK",
+    "error": "Error",
+    "warning": "Warning",
+    "success": "Success"
+  }
+}

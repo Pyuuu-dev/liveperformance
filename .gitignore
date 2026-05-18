@@ -1,0 +1,41 @@
+# Build output
+out/
+release/
+dist/
+node_modules/
+
+# Logs
+*.log
+npm-debug.log*
+pnpm-debug.log*
+yarn-debug.log*
+
+# Editor & OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Env & secrets
+.env
+.env.*
+*.pem
+*.key
+*.cert
+
+# Cache
+.cache/
+.parcel-cache/
+.eslintcache
+.tsbuildinfo
+
+# Runtime data
+data/
+*.db
+*.db-journal
+*.sqlite
+*.sqlite-journal
+
+# Native bin (large) -- jangan di-commit, di-fetch saat build
+resources/bin/nvidia-smi.exe
+resources/bin/smartctl.exe

@@ -1,0 +1,247 @@
+/**
+ * Shared types between main and renderer.
+ * Renderer accesses these via the @shared alias.
+ */
+
+export interface CpuSample {
+  usage: number // 0-100
+  perCore: number[] // 0-100
+  temperature: number | null // celsius, null when not supported
+  speedGhz: number | null
+}
+
+export interface MemorySample {
+  total: number // bytes
+  used: number // bytes
+  free: number // bytes
+  swapTotal: number
+  swapUsed: number
+  percent: number
+}
+
+export interface GpuSample {
+  index: number
+  vendor: 'nvidia' | 'amd' | 'intel' | 'unknown'
+  name: string
+  utilization: number | null
+  memoryUsed: number | null // bytes
+  memoryTotal: number | null
+  temperature: number | null
+  powerDraw: number | null
+  fanSpeed: number | null
+}
+
+export interface NetworkSample {
+  iface: string
+  rxSec: number // bytes/sec
+  txSec: number
+  rxTotal: number
+  txTotal: number
+}
+
+export interface DiskUsageSample {
+  fs: string
+  mount: string
+  size: number
+  used: number
+  free: number
+  percent: number
+}
+
+export interface DiskIOSample {
+  rIO: number // ops/sec
+  wIO: number
+  rBytesSec: number
+  wBytesSec: number
+}
+
+export interface ProcessSample {
+  pid: number
+  name: string
+  cpu: number // %
+  memory: number // bytes
+  user: string | null
+  command: string | null
+}
+
+export interface FastTickPayload {
+  t: number
+  cpu: CpuSample
+  memory: MemorySample
+  gpus: GpuSample[]
+  network: NetworkSample[]
+}
+
+export interface SlowTickPayload {
+  t: number
+  diskUsage: DiskUsageSample[]
+  diskIO: DiskIOSample
+  processes: ProcessSample[]
+}
+
+export type MonitorTick =
+  | { kind: 'fast'; payload: FastTickPayload }
+  | { kind: 'slow'; payload: SlowTickPayload }
+
+export interface SystemInfo {
+  os: {
+    platform: string
+    release: string
+    distro: string
+    arch: string
+    hostname: string
+  }
+  cpu: {
+    manufacturer: string
+    brand: string
+    cores: number
+    physicalCores: number
+    speedGhz: number
+  }
+  gpus: Array<{
+    vendor: string
+    name: string
+    vramTotal: number | null
+  }>
+  totalMemory: number
+  disks: Array<{
+    device: string
+    type: string
+    name: string
+    size: number
+  }>
+}
+
+// ---- Cleaner ----
+export type CleanerCategoryId =
+  | 'user-temp'
+  | 'windows-temp'
+  | 'browser-chrome'
+  | 'browser-edge'
+  | 'browser-firefox'
+  | 'browser-brave'
+  | 'recycle-bin'
+  | 'prefetch'
+  | 'thumbnails'
+  | 'dns-cache'
+
+export interface CleanerCategory {
+  id: CleanerCategoryId
+  name: string
+  description: string
+  defaultEnabled: boolean
+  requiresAdmin: boolean
+  isAction?: boolean // true for things like dns-cache flush (no files)
+}
+
+export interface ScanItem {
+  id: string
+  category: CleanerCategoryId
+  path: string
+  size: number
+  modifiedAt: number
+  protected: boolean
+  inUse?: boolean
+}
+
+export interface ScanReport {
+  startedAt: number
+  finishedAt: number
+  perCategory: Record<CleanerCategoryId, { count: number; bytes: number }>
+  items: ScanItem[]
+  totalBytes: number
+  totalCount: number
+}
+
+export type CleanMode = 'recycle' | 'permanent'
+
+export interface CleanResult {
+  category: CleanerCategoryId
+  mode: CleanMode
+  filesCount: number
+  bytesFreed: number
+  status: 'success' | 'partial' | 'failed'
+  error?: string
+}
+
+// ---- Settings ----
+export interface AppSettings {
+  theme: 'dark' | 'light'
+  locale: 'id' | 'en'
+  startMinimized: boolean
+  closeToTray: boolean
+  widget: {
+    visible: boolean
+    x: number | null
+    y: number | null
+    locked: boolean
+  }
+}
+
+// ---- IPC channels ----
+export interface IpcApi {
+  system: {
+    info: () => Promise<SystemInfo>
+    quit: () => void
+    minimize: () => void
+    maximize: () => void
+    closeToTray: () => void
+    elevate: (action: string) => Promise<{ ok: boolean; error?: string }>
+  }
+  monitor: {
+    start: (categories: ('fast' | 'slow')[]) => Promise<void>
+    stop: (categories: ('fast' | 'slow')[]) => Promise<void>
+    onTick: (cb: (tick: MonitorTick) => void) => () => void
+    onError: (cb: (err: { source: string; message: string }) => void) => () => void
+  }
+  process: {
+    kill: (pid: number) => Promise<{ ok: boolean; error?: string }>
+  }
+  cleaner: {
+    listCategories: () => Promise<CleanerCategory[]>
+    scan: (categories: CleanerCategoryId[]) => Promise<ScanReport>
+    execute: (
+      itemIds: string[],
+      mode: CleanMode
+    ) => Promise<{ ok: boolean; results: CleanResult[]; totalBytes: number }>
+    onProgress: (cb: (p: { phase: string; pct: number; message?: string }) => void) => () => void
+    history: () => Promise<
+      Array<{
+        id: number
+        timestamp: number
+        category: string
+        mode: string
+        filesCount: number
+        bytesFreed: number
+        status: string
+      }>
+    >
+  }
+  startup: {
+    list: () => Promise<
+      Array<{
+        id: string
+        scope: 'HKCU' | 'HKLM' | 'StartupFolder'
+        name: string
+        command: string
+        disabled: boolean
+      }>
+    >
+    toggle: (id: string, disabled: boolean) => Promise<{ ok: boolean; error?: string }>
+  }
+  settings: {
+    get: () => Promise<AppSettings>
+    set: (patch: Partial<AppSettings>) => Promise<AppSettings>
+  }
+  widget: {
+    show: () => void
+    hide: () => void
+    toggle: () => void
+  }
+}
+
+declare global {
+  interface Window {
+    pulseops: IpcApi
+  }
+}
